@@ -27,7 +27,7 @@
             <h2 id="session-title">Training session</h2>
             <p class="muted">{{ workout.session.rounds.length }} {{ workout.session.rounds.length === 1 ? 'round' : 'rounds' }} logged</p>
           </div>
-          <button type="button" class="secondary" [disabled]="!workout.session.rounds.length" (click)="finishSession()">Finish</button>
+          <button type="button" class="secondary" [disabled]="!workout.session.rounds.length" (click)="finishDialog.showModal()">Finish</button>
         </section>
 
         @if (rest(); as timer) {
@@ -215,6 +215,15 @@
     }
   }
 </main>
+
+<dialog #finishDialog class="panel finish-dialog" aria-labelledby="finish-title" aria-describedby="finish-description">
+  <h2 id="finish-title">Finish training?</h2>
+  <p id="finish-description" class="muted">This ends your session and saves the logged rounds to History.</p>
+  <div class="actions">
+    <button type="button" class="secondary" autofocus (click)="finishDialog.close()">Keep training</button>
+    <button type="button" class="primary" (click)="finishDialog.close(); finishSession()">Finish session</button>
+  </div>
+</dialog>
 
 <nav class="bottom-bar" aria-label="Main navigation">
   <div class="bottom-inner">
