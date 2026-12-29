@@ -1,4 +1,4 @@
-# Grapple Log
+# Grapple Tracker
 
 A mobile-first Brazilian jiu-jitsu training log. Log rounds with local training partners, track results and submissions, and note what you worked on and what to try next. Each logged round starts an adjustable rest timer. You can pause it or skip the rest.
 
