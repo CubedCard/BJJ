@@ -1,2 +1,268 @@
-<app-nav></app-nav>
-<router-outlet></router-outlet>
+<header class="top-bar">
+  <div class="top-inner">
+    <span class="brand-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="m3 12 9-7 9 7-9 7-9-7Z"/><path d="m8 12 4-3 4 3-4 3-4-3Z"/></svg>
+    </span>
+    <span class="brand">Grapple Log</span>
+    <span class="local-badge">Local log</span>
+  </div>
+</header>
+
+<main class="app-main">
+  @if (storageError()) {
+    <p class="notice" role="alert">Device storage is unavailable. Changes may be lost when you close or reload this page.</p>
+  }
+
+  @switch (screen()) {
+    @case ('train') {
+      <div class="page-heading">
+        <p class="eyebrow">YOUR TRAINING LOG</p>
+        <h1>Train</h1>
+      </div>
+
+      @if (active(); as workout) {
+        <section class="panel session-header" aria-labelledby="session-title">
+          <div>
+            <span class="eyebrow live">IN PROGRESS</span>
+            <h2 id="session-title">Training session</h2>
+            <p class="muted">{{ workout.session.rounds.length }} {{ workout.session.rounds.length === 1 ? 'round' : 'rounds' }} logged</p>
+          </div>
+          <button type="button" class="secondary" [disabled]="!workout.session.rounds.length" (click)="finishSession()">Finish</button>
+        </section>
+
+        @if (rest(); as timer) {
+          <section #timerPanel class="panel timer-panel" aria-labelledby="timer-title" tabindex="-1">
+            <div class="section-header">
+              <h2 id="timer-title">Rest timer</h2>
+              <span class="eyebrow timer-status" role="status">{{ remaining() === 0 ? 'Rest complete' : timer.deadline === null ? 'Paused' : 'Resting' }}</span>
+            </div>
+            <div class="timer-value" role="timer" aria-label="Rest time remaining">{{ timerText() }}</div>
+            <progress aria-label="Rest time remaining" [max]="timer.duration" [value]="remaining()"></progress>
+            @if (remaining() > 0) {
+              <div class="actions">
+                @if (timer.deadline === null) {
+                  <button type="button" class="secondary" (click)="resumeRest()">Resume</button>
+                } @else {
+                  <button type="button" class="secondary" (click)="pauseRest()">Pause</button>
+                }
+                <button type="button" class="quiet" (click)="skipRest()">Skip rest</button>
+              </div>
+            } @else {
+              <p class="muted">Ready for the next round.</p>
+            }
+          </section>
+        }
+
+        <section class="panel" aria-labelledby="round-title">
+          <div class="section-header">
+            <h2 id="round-title">Round {{ workout.session.rounds.length + 1 }}</h2>
+            @if (partnerEditor() === null) {
+              <button type="button" class="quiet" (click)="editPartner()">+ Add partner</button>
+            }
+          </div>
+          @if (partnerEditor() !== null) {
+            <ng-container [ngTemplateOutlet]="partnerForm"></ng-container>
+          }
+          <form class="form-stack" (ngSubmit)="logRound()">
+            <label for="round-partner">Training partner</label>
+            <select id="round-partner" name="roundPartner" required [ngModel]="workout.partnerId" (ngModelChange)="selectPartner($event)">
+              <option value="" disabled>Choose a partner</option>
+              @for (partner of log().partners; track partner.id) {
+                <option [value]="partner.id">{{ partner.name }} · {{ partner.belt ? beltLabel(partner.belt) + ' belt' : 'Unknown belt' }}</option>
+              }
+            </select>
+            <fieldset>
+              <legend>Result <span class="muted">· optional</span></legend>
+              <div class="choices">
+                @for (outcome of outcomes; track outcome.id) {
+                  <button type="button" class="chip" [attr.aria-pressed]="workout.outcome === outcome.id"
+                    (click)="selectOutcome(workout.outcome === outcome.id ? '' : outcome.id)">{{ outcome.label }}</button>
+                }
+              </div>
+            </fieldset>
+            @if (hasSubmission(workout.outcome)) {
+              <label for="submission">Which submission? <span class="muted">· optional</span></label>
+              <input id="submission" name="submission" type="text" maxlength="100" placeholder="e.g. Triangle choke"
+                [ngModel]="workout.submission" (ngModelChange)="setSubmission($event)">
+            }
+            <button type="submit" class="primary full" [disabled]="!workout.partnerId || remaining() > 0">Log round</button>
+            @if (remaining() > 0) {
+              <p class="muted field-hint">Log the next round when rest ends, or skip rest.</p>
+            }
+          </form>
+        </section>
+
+        <section class="panel form-stack" aria-labelledby="focus-title">
+          <h2 id="focus-title">Session focus</h2>
+          <label for="focus">What I worked on</label>
+          <textarea id="focus" rows="2" maxlength="500" placeholder="e.g. Getting to half guard"
+            [ngModel]="workout.session.focus" (ngModelChange)="updateNotes({ focus: $event })"></textarea>
+          <label for="next-focus">What to work on next</label>
+          <textarea id="next-focus" rows="2" maxlength="500" placeholder="e.g. Regain my underhook earlier"
+            [ngModel]="workout.session.nextFocus" (ngModelChange)="updateNotes({ nextFocus: $event })"></textarea>
+        </section>
+
+        @if (workout.session.rounds.length) {
+          <section class="panel" aria-labelledby="logged-title">
+            <h2 id="logged-title">Logged rounds</h2>
+            <ng-container [ngTemplateOutlet]="roundList" [ngTemplateOutletContext]="{ $implicit: workout.session }"></ng-container>
+          </section>
+        }
+      } @else {
+        <section class="panel hero" aria-labelledby="ready-title">
+          <span class="eyebrow">ON THE MAT</span>
+          <h2 id="ready-title">Ready to roll?</h2>
+          <p>Log your rounds, time your rests, and keep track of what to work on next.</p>
+          <button type="button" class="primary full" (click)="startSession()">Start training</button>
+        </section>
+        @if (log().upcomingFocus) {
+          <section class="panel" aria-labelledby="next-title">
+            <h2 id="next-title">Next session focus</h2>
+            <p class="note">{{ log().upcomingFocus }}</p>
+          </section>
+        }
+      }
+
+      <section class="panel form-stack" aria-labelledby="setup-title">
+        <h2 id="setup-title">Training setup</h2>
+        <label for="my-belt">My belt</label>
+        <select id="my-belt" [ngModel]="log().belt" (ngModelChange)="setBelt($event)">
+          <option value="">Not set</option>
+          @for (belt of belts; track belt.id) {
+            <option [value]="belt.id">{{ belt.label }}</option>
+          }
+        </select>
+        <fieldset>
+          <legend>Rest after each round</legend>
+          <div class="choices">
+            @for (seconds of presets; track seconds) {
+              <button type="button" class="chip" [attr.aria-pressed]="log().restSeconds === seconds" (click)="setRestLength(seconds)">{{ seconds }}s</button>
+            }
+          </div>
+        </fieldset>
+      </section>
+      @if (active(); as workout) {
+        @if (!workout.session.rounds.length) {
+          <button type="button" class="quiet discard" (click)="discardEmptySession()">Discard empty session</button>
+        }
+      }
+    }
+    @case ('history') {
+      <div class="page-heading">
+        <p class="eyebrow">YOUR TRAINING LOG</p>
+        <h1>History</h1>
+        <p class="muted">Revisit past rounds and see what you planned to work on.</p>
+      </div>
+      @for (session of log().history; track session) {
+        <details class="panel history-entry" [open]="$first">
+          <summary>
+            <span class="history-summary">
+              <strong>{{ session.startedAt | date:'EEE, MMM d, y' }}</strong>
+              <span class="muted">{{ session.startedAt | date:'shortTime' }} · {{ session.rounds.length }} {{ session.rounds.length === 1 ? 'round' : 'rounds' }}</span>
+            </span>
+            <span class="belt" [attr.data-belt]="session.belt">{{ session.belt ? beltLabel(session.belt) + ' belt' : 'Belt not set' }}</span>
+          </summary>
+          @if (session.focus) {
+            <h3>Worked on</h3>
+            <p class="note">{{ session.focus }}</p>
+          }
+          @if (session.nextFocus) {
+            <h3>Work on next</h3>
+            <p class="note">{{ session.nextFocus }}</p>
+          }
+          <ng-container [ngTemplateOutlet]="roundList" [ngTemplateOutletContext]="{ $implicit: session }"></ng-container>
+        </details>
+      } @empty {
+        <section class="panel empty">
+          <h2>No sessions yet</h2>
+          <p class="muted">Finished sessions will appear here.</p>
+          <button type="button" class="secondary" (click)="navigate('train')">Go to training</button>
+        </section>
+      }
+    }
+    @case ('partners') {
+      <div class="page-heading">
+        <p class="eyebrow">YOUR TRAINING LOG</p>
+        <h1>Partners</h1>
+        <p class="muted">A private list of the people you roll with. No accounts or invites needed.</p>
+      </div>
+      <section class="panel" aria-labelledby="partners-title">
+        <div class="section-header">
+          <h2 id="partners-title">Training partners</h2>
+          @if (partnerEditor() === null) {
+            <button type="button" class="quiet" (click)="editPartner()">+ Add partner</button>
+          }
+        </div>
+        @if (partnerEditor() !== null) {
+          <ng-container [ngTemplateOutlet]="partnerForm"></ng-container>
+        }
+        @if (log().partners.length) {
+          <ul class="record-list">
+            @for (partner of log().partners; track partner.id) {
+              <li>
+                <div>
+                  <strong>{{ partner.name }}</strong>
+                  <span class="belt" [attr.data-belt]="partner.belt">{{ partner.belt ? beltLabel(partner.belt) + ' belt' : 'Unknown belt' }}</span>
+                </div>
+                <button type="button" class="quiet" [attr.aria-label]="'Edit ' + partner.name" (click)="editPartner(partner.id)">Edit</button>
+              </li>
+            }
+          </ul>
+        } @else if (partnerEditor() === null) {
+          <p class="muted">Add a partner here or while logging a round.</p>
+        }
+      </section>
+    }
+  }
+</main>
+
+<nav class="bottom-bar" aria-label="Main navigation">
+  <div class="bottom-inner">
+    <button type="button" [attr.aria-current]="screen() === 'train' ? 'page' : null" (click)="navigate('train')">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14"/><rect x="3" y="3" width="18" height="18" rx="5"/></svg>
+      Train
+    </button>
+    <button type="button" [attr.aria-current]="screen() === 'history' ? 'page' : null" (click)="navigate('history')">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6m2-4v5l3 2"/></svg>
+      History
+    </button>
+    <button type="button" [attr.aria-current]="screen() === 'partners' ? 'page' : null" (click)="navigate('partners')">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/></svg>
+      Partners
+    </button>
+  </div>
+</nav>
+
+<ng-template #partnerForm>
+  <form class="partner-form form-stack" (ngSubmit)="savePartner()">
+    <h3>{{ partnerEditor() ? 'Edit training partner' : 'New training partner' }}</h3>
+    <label for="partner-name">Name</label>
+    <input id="partner-name" name="partnerName" type="text" [(ngModel)]="partnerName" required maxlength="80" placeholder="e.g. Alex">
+    <label for="partner-belt">Partner belt</label>
+    <select id="partner-belt" name="partnerBelt" [(ngModel)]="partnerBelt">
+      <option value="">Unknown</option>
+      @for (belt of belts; track belt.id) {
+        <option [value]="belt.id">{{ belt.label }}</option>
+      }
+    </select>
+    <div class="actions">
+      <button type="submit" class="primary" [disabled]="!partnerName.trim()">Save partner</button>
+      <button type="button" class="quiet" (click)="partnerEditor.set(null)">Cancel</button>
+    </div>
+  </form>
+</ng-template>
+
+<ng-template #roundList let-session>
+  <ol class="record-list rounds" aria-label="Rounds">
+    @for (round of session.rounds; track $index) {
+      <li>
+        <span class="round-number" [attr.aria-label]="'Round ' + ($index + 1)">{{ $index + 1 }}</span>
+        <div class="round-detail">
+          <strong>{{ round.partner.name }}</strong>
+          <span class="belt" [attr.data-belt]="round.partner.belt">{{ round.partner.belt ? beltLabel(round.partner.belt) + ' belt' : 'Unknown belt' }}</span>
+          <span class="result">{{ outcomeLabel(round.outcome) }}{{ round.submission ? ' · ' + round.submission : '' }}</span>
+        </div>
+      </li>
+    }
+  </ol>
+</ng-template>
