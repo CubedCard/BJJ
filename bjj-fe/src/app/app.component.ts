@@ -117,7 +117,7 @@ export class AppComponent {
     const log = this.log();
     const active = log.active;
     const partner = log.partners.find(candidate => candidate.id === active?.partnerId);
-    if (!active || !partner || (active.rest && remainingTime(active.rest, Date.now()) > 0)) return;
+    if (!active || !partner) return;
 
     const round = {
       partner, outcome: active.outcome,

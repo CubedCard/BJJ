@@ -85,9 +85,9 @@
               <input id="submission" name="submission" type="text" maxlength="100" placeholder="e.g. Triangle choke"
                 [ngModel]="workout.submission" (ngModelChange)="setSubmission($event)">
             }
-            <button type="submit" class="primary full" [disabled]="!workout.partnerId || remaining() > 0">Log round</button>
+            <button type="submit" class="primary full" [disabled]="!workout.partnerId">Log round</button>
             @if (remaining() > 0) {
-              <p class="muted field-hint">Log the next round when rest ends, or skip rest.</p>
+              <p class="muted field-hint">Logging another round restarts the rest timer.</p>
             }
           </form>
         </section>
