@@ -3,15 +3,15 @@ updates:
   - package-ecosystem: "npm"
     directory: "/bjj-fe"
     schedule:
-      interval: "daily"
+      interval: "weekly"
     groups:
       angular:
         patterns:
-        - "@angular*"
+          - "@angular*"
         update-types:
-        - "minor"
-        - "patch"
+          - "minor"
+          - "patch"
   - package-ecosystem: "maven"
     directory: "/bjj-be"
     schedule:
-      interval: "daily"
+      interval: "weekly"
