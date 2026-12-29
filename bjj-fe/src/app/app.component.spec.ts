@@ -71,7 +71,17 @@ describe('Grapple Log', () => {
     await click('Losing');
     await click('Log round');
     await click('Finish');
+    const dialog = page.querySelector<HTMLDialogElement>('dialog');
+    expect(dialog?.open).toBeTrue();
+    expect(text('h1')).toBe('Train');
+    await click('Keep training');
+    expect(dialog?.open).toBeFalse();
+    expect(text('#round-title')).toBe('Round 3');
+    expect(text('[role="status"]')).toBe('Resting');
+    await click('Finish');
+    await click('Finish session');
 
+    expect(dialog?.open).toBeFalse();
     expect(text('h1')).toBe('History');
     expect(text('summary')).toContain('2 rounds');
     expect(text('summary')).toContain('Blue belt');
