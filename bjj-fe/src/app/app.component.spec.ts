@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AppComponent } from './app.component';
 import { STORAGE_KEY } from './training-log.store';
 
-describe('Grapple Log', () => {
+describe('Grapple Tracker', () => {
   let fixture: ComponentFixture<AppComponent>;
   let page: HTMLElement;
 

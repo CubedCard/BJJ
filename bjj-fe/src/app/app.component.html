@@ -1,9 +1,9 @@
 <header class="top-bar">
   <div class="top-inner">
-    <span class="brand-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none"><path d="m3 12 9-7 9 7-9 7-9-7Z"/><path d="m8 12 4-3 4 3-4 3-4-3Z"/></svg>
+    <span class="brand-icon">
+      <img src="assets/grapple-tracker-high-resolution-logo-white-transparent.png" alt="" width="2000" height="1075">
     </span>
-    <span class="brand">Grapple Log</span>
+    <span class="brand">Grapple Tracker</span>
     <span class="local-badge">Local log</span>
   </div>
 </header>
@@ -110,9 +110,10 @@
         }
       } @else {
         <section class="panel hero" aria-labelledby="ready-title">
-          <span class="eyebrow">ON THE MAT</span>
+          <span class="eyebrow">Train smart, roll hard</span>
           <h2 id="ready-title">Ready to roll?</h2>
           <p>Log your rounds, time your rests, and keep track of what to work on next.</p>
+          <img class="hero-art" src="assets/grapple-tracker-high-resolution-logo.png" alt="" width="2000" height="1500">
           <button type="button" class="primary full" (click)="startSession()">Start training</button>
         </section>
         @if (log().upcomingFocus) {
