@@ -106,6 +106,29 @@ describe('Grapple Log', () => {
     expect(page.querySelector<HTMLTextAreaElement>('#focus')?.value).toBe('Fight for the underhook');
   });
 
+  it('restarts the configured rest time when a round is logged during rest', async () => {
+    let now = 1_800_000_000_000;
+    spyOn(Date, 'now').and.callFake(() => now);
+    await click('30s');
+    await click('Start training');
+    await addPartner('Sam', '');
+    await click('Log round');
+
+    now += 10_000;
+    window.dispatchEvent(new Event('focus'));
+    await fixture.whenStable();
+    expect(text('[role="timer"]')).toBe('0:20');
+    expect(button('Log round').disabled).toBeFalse();
+    await click('Log round');
+    expect(text('#round-title')).toBe('Round 3');
+    expect(text('[role="status"]')).toBe('Resting');
+    expect(text('[role="timer"]')).toBe('0:30');
+
+    now += 21_000;
+    await openApp();
+    expect(text('[role="timer"]')).toBe('0:09');
+  });
+
   it('restores a paused timer and catches up to the deadline after reopening an active session', async () => {
     let now = 1_800_000_000_000;
     spyOn(Date, 'now').and.callFake(() => now);
@@ -114,7 +137,6 @@ describe('Grapple Log', () => {
     await addPartner('Sam', '');
     await click('Log round');
     expect(text('[role="timer"]')).toBe('0:30');
-    expect(button('Log round').disabled).toBeTrue();
 
     now += 10_000;
     await click('Pause');
